@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Weather App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(to bottom, #2a92e7, #6dd5ed);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            width: 380px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        input {
+            width: 70%;
+            padding: 10px;
+            border-radius: 5px;
+            border: none;
+        }
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            background: #0b4f6c;
+            color: #fff;
+            cursor: pointer;
+        }
+        .forecast {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Weather App</h2>
+        <input type="text" id="city" placeholder="Enter city name" />
+        <button onclick="getWeather()">Search</button>
+        <h3 id="result"></h3>
+        <button onclick="toggleTemp()">Toggle °C / °F</button>
+
+        <div id="forecast" class="forecast"></div>
+    </div>
+
+<script>
+    let isCelsius = true;
+    let currentTempC = 0;
+
+    async function getWeather() {
+        const city = document.getElementById('city').value;
+        const apiKey = "b334e6a243b1c4665d168a72f3061c3d";
+
+        const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`);
+        const data = await res.json();
+
+        currentTempC = data.main.temp;
+        document.getElementById('result').innerHTML = 
+            `${data.name}<br> Temperature: ${currentTempC}°C <br> Weather: ${data.weather[0].description}`;
+
+        getForecast(city, apiKey);
+    }
+
+    async function getForecast(city, apiKey) {
+        const res = await fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${apiKey}&units=metric`);
+        const data = await res.json();
+
+        const forecastDiv = document.getElementById('forecast');
+        forecastDiv.innerHTML = '';
+
+        const daily = data.list.filter((item) => item.dt_txt.includes("12:00:00"));
+
+        daily.slice(0, 3).forEach(day => {
+            forecastDiv.innerHTML += `
+                <div class='card'>
+                    <h4>${new Date(day.dt_txt).toLocaleDateString()}</h4>
+                    <p>${day.main.temp}°C</p>
+                    <p>${day.weather[0].description}</p>
+                </div>`;
+        });
+    }
+
+    function toggleTemp() {
+        let displayTemp;
+        if (isCelsius) {
+            displayTemp = (currentTempC * 9/5) + 32;
+            document.getElementById('result').innerHTML =
+                document.getElementById('result').innerHTML.replace(/\d+\.\d+|\d+/, displayTemp.toFixed(2))
+                    .replace("°C", "°F");
+        } else {
+            document.getElementById('result').innerHTML =
+                document.getElementById('result').innerHTML.replace(/\d+\.\d+|\d+/, currentTempC)
+                    .replace("°F", "°C");
+        }
+        isCelsius = !isCelsius;
+    }
+</script>
+</body>
+</html>
